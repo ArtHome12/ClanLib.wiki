@@ -1,0 +1,87 @@
+=ClanLib Overview Documentation=
+
+==Introduction==
+
+ClanLib is a cross platform toolkit library with a primary focus on game creation. The library is Open Source and free for commercial use, under the [[License | ClanLib License]].
+
+The library is split into a number of sub-libraries, each providing different classes of functionality. The library is deliberately built so that the different parts try not to put more external dependencies than they absolutely have to. With the exception of clanCore, you can pretty much cherry pick which libraries and classes you find useful, and avoid using the rest. Because of this, you can easily use ClanLib for non-gaming purposes, or mix ClanLib classes with other libraries without getting forced a load of things upon you that you do not need.
+
+==Getting Started with build environment==
+
+The first step is to ensure that your build environment is set up and ready. We have the following guides to help you with this:
+
+* [[{{NAMESPACE}}:Visual C++ on Windows | Visual C++ on Windows]]
+* [[{{NAMESPACE}}:GNU C++ on Linux | GNU C++ (gcc) on Linux systems]]
+* [[{{NAMESPACE}}:XCode on Mac OS X | XCode on Mac OS X]] (Not yet supported in Clanlib 3)
+* [[{{NAMESPACE}}:MinGW | MinGW on Windows]], [[{{NAMESPACE}}:Anjuta | Anjuta]], [[{{NAMESPACE}}:KDevelop | KDevelop]] (Experimental)
+
+After you have set up your build environment and successfully built ClanLib, you are ready to start creating your applications.
+
+==Creating your applications==
+ClanLib supports that you use the normal platform specific main functions, such as main or WinMain, but a more common approach is to use the [[{{NAMESPACE}}:Cross-Platform Application Main | cross platform application main]] provided by the clanApplication library. We have a few simple examples here on how very simple "Hello World" ClanLib applications can look like:
+
+* [[{{NAMESPACE}}:Console "Hello World" Example | Console "Hello World" Example]]
+* [[{{NAMESPACE}}:Display "Hello World" Example | Display "Hello World" Example]]
+
+In general, ClanLib is used by simply constructing the objects you require. The only prerequisites is that for each ClanLib sub-library you need to first construct a CL_SetupXX object which performs any initializations and deinitializations required for the library. 
+
+==Getting Help==
+
+If you are having any problems with ClanLib or find some documentation to be limited about a certain topic you can always ask in our forums. These documents might help you as well:
+
+* [[{{NAMESPACE}}:Frequently Asked Questions | Frequently Asked Questions]]
+* [[{{NAMESPACE}}:Porting from ClanLib 1.0 API | Porting from ClanLib 1.0 API]]
+* [[BreakingChanges | Breaking changes]] between versions.
+
+* [[{{NAMESPACE}}:Class Type | ClanLib class object types overview]]
+
+==Module Overviews==
+
+For information about specific parts of ClanLib, see the module overviews below.
+
+===Core===
+
+* [[{{NAMESPACE}}:Threading | Threading]]
+* [[{{NAMESPACE}}:Strings And Text Services | Strings and text services]]
+* [[{{NAMESPACE}}:Template Callbacks | Template callbacks]]
+* [[{{NAMESPACE}}:Xml Services | XML services]]
+* [[{{NAMESPACE}}:Resource Management | Resource management]]
+* [[{{NAMESPACE}}:Cascading Style Sheets | Cascading Style Sheets (CSS)]]
+* [[{{NAMESPACE}}:File Services And I/O Devices | File services and I/O devices]]
+* [[{{NAMESPACE}}:Math and Algorithms | Math and algorithms ]]
+* [[{{NAMESPACE}}:SharePtr Usage | SharePtr Usage ]]
+
+===Display===
+
+* [[{{NAMESPACE}}:Window Management | Window management]]
+* [[{{NAMESPACE}}:Drawing | Drawing]]
+* [[{{NAMESPACE}}:User Input | User input]]
+* [[{{NAMESPACE}}:Raster Graphics | Raster graphics]]
+* [[{{NAMESPACE}}:Sprites | Sprites]]
+* [[{{NAMESPACE}}:Sprite Resources | Sprites Resources]]
+* [[{{NAMESPACE}}:Texture Resources | Texture Resources]]
+* [[{{NAMESPACE}}:Fonts | Fonts]]
+* [[{{NAMESPACE}}:Shader Programs | Shader programs]]
+* [[{{NAMESPACE}}:OpenGL | OpenGL]]
+* [[{{NAMESPACE}}:Collision Detection | Collision Detection]]
+* [[{{NAMESPACE}}:Timing | Timing for Main Loop]]
+
+===Graphical User Interface ===
+
+* [[{{NAMESPACE}}:GUI Framework | GUI framework]]
+* [[{{NAMESPACE}}:Theming Model | Theming model]]
+* [[{{NAMESPACE}}:Standard Components | Standard Components]]
+* [[{{NAMESPACE}}:GUI Framework Details | GUI framework details]]
+
+===Network===
+
+* [[{{NAMESPACE}}:Sockets and DNS | Sockets and DNS]]
+* [[{{NAMESPACE}}:NetGame Engine | The NetGame Engine]]
+* [[{{NAMESPACE}}:Web Protocols (HTTP, SOAP, etc) | Web protocols (HTTP, SOAP, etc)]]
+
+===Misc===
+* [[{{NAMESPACE}}:Sound | Sound]]
+* [[{{NAMESPACE}}:Regular Expressions | Regular expressions]]
+* [[{{NAMESPACE}}:Database Services | Database services]]
+* [[{{NAMESPACE}}:Cross-Platform Application Main | Cross-platform application main]]
+* [[{{NAMESPACE}}:Debugging with MSVC | Debugging with MSVC]]
