@@ -1,0 +1,7 @@
+==Resource options== 
+ 
+<source lang="xml"> 
+   <texture name="mytexture" file="filename.png" />
+</source>
+
+The ''name'' and ''file'' attributes are required to define a texture in resources.
