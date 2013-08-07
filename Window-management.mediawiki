@@ -1,0 +1,100 @@
+In all of the major modern operating systems for the desktop, the graphics
+and input device sharing is handled by a windowing system.  Each application
+creates one or more windows, where each represents a rectangular area in
+which the application intends to interact with the user.  The windows are
+usually layered in a z-order, with one of the windows being the foreground
+(focused) window, the window that currently receives user input, while all
+the other windows are background (inactive) windows.  Depending on the
+windowing system and the current foreground window, the background windows
+may be visible or partly visible or completely covered by a fullscreen
+window. 
+ 
+In other words, the window is the basic interface to the OS windowing
+system, and one must be created before any graphics can be drawn or any
+input received.  In ClanLib the window is represented by the
+<tt>CL_DisplayWindow</tt> class.  The easiest way to create a window will be to
+simply call one of its constructors: 
+ 
+The following code will create a 640x480 window with the
+window caption Hello ClanLib! 
+ 
+<source lang="cpp"> 
+CL_DisplayWindow window("Hello ClanLib!", 640, 480);
+</source> 
+ 
+Although everything drawn on the screen comes from one window or another,
+the windowing systems usually offer several different types of APIs to draw
+graphics or handle user input. 
+ 
+For example, in Microsoft Windows you can
+use either GDI, DirectDraw, DirectShow, Direct3D or OpenGL to render the
+graphics, and you can use either basic window input messages or DirectInput
+to read user input. 
+ 
+The windowing system normally needs to know very early
+on which of these technologies you intend to use (this simplifies
+housekeeping for the OS), and so ClanLib also needs to know exactly what you
+want to do. 
+ 
+The <tt>CL_DisplayWindow</tt> example shown above
+assumes a lot of defaults for the window created, but if you need something
+else than those defaults, you need to first create a display window
+description. In this example we describe the window characteristics first,
+then create the window. 
+ 
+<source lang="cpp"> 
+CL_DisplayWindowDescription description;
+description.set_size(CL_Size(640,480), true);
+description.set_title("Hello ClanLib!");
+description.set_allow_resize(false);
+CL_DisplayWindow window(description);
+</source> 
+
+If you need more details, read more in the reference about [http://clanlib.org/docs/clanlib-2.1/reference_doxygen/classCL__DisplayWindowDescription.html CL_DisplayWindowDescription].
+
+The ClanLib display system is built as an abstract graphics and input
+API, with other ClanLib libraries acting as display targets - the actual implementation. 
+Currently two OpenGL display target libraries exists (clanGL and clanGL1), a software
+renderer (clanSWRender), but other targets may be added in the future. 
+When creating a window it is also important to be able
+to specify the target specific window characteristics, i.e. the bit depth of
+the z-buffer in OpenGL.  Each target offers an alternative description
+class, eg. <tt>CL_OpenGLWindowDescription</tt> for
+clanGL: 
+ 
+<source lang="cpp"> 
+CL_OpenGLWindowDescription description;
+description.set_size(CL_Size(640,480), true);
+description.set_title("Hello OpenGL");
+description.set_depth_size(24);
+CL_DisplayWindow window(description);
+</source> 
+ 
+==Window Messages== 
+ 
+The OS windowing system communicates with the application and its window
+by sending it messages via a message queue.  In order to process these
+messages, a ClanLib application needs to call <span 
+class="code">CL_KeepAlive::process()</span>.  This function then
+reads and handles the messages, updating the input contexts and emiting
+signals when the window is resized and so on. 
+ 
+A simple main loop of a ClanLib application may look like this: 
+ 
+<source lang="cpp"> 
+CL_SetupCore setup_core;
+CL_SetupDisplay setup_display;
+CL_SetupGL setup_gl;
+ 
+CL_DisplayWindow window("Hello ClanLib!", 640, 480);
+CL_GraphicContext gc = window.get_gc();
+CL_InputContext ic = window.get_ic();
+while (ic.get_keyboard().get_keycode(CL_KEY_ESCAPE) == false)
+{
+	draw_gfx(gc);
+	handle_input(ic);
+	window.flip();
+	CL_KeepAlive::process();
+	CL_System::sleep(10);
+}
+</source>
