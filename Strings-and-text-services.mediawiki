@@ -1,0 +1,103 @@
+ClanLib includes its own string classes and text manipulation helper classes. The string classes CL_String, CL_String8 and CL_String16 uses the same API as the STL template class std::basic_string. A simple example of that syntax:
+
+<source lang="cpp">
+CL_String8 str = "text";
+str += "text2";
+str[3] = 'a';
+const char *null_terminated_c_string = str.c_str();
+char *data_ptr = str.data();
+CL_String8::size_type size = str.size();
+</source>
+
+Generally you should look at the documentation for the STL string class (std::string / std::basic_string) to learn about the various operations possible to perform on the ClanLib string classes.
+
+In most normal situations you just use CL_String, instead of CL_String8, CL_String16 or the string reference classes.
+
+==String References==
+
+You might be wondering why ClanLib includes its own string class when the API of CL_String is exactly the same as std::string. The answer is that the STL string class gives you a very limited control on how the memory required to hold a string is allocated. ClanLib introduces a string reference class called CL_StringRef, which is essentially a pointer to a string and the length of the string. A string ref is roughly equivalent to a std::pair of two std::string iterators, but where the syntax still remain nice.
+
+A simple example of the differences between std::string and CL_String is when you request a substring of a string:
+
+<source lang="cpp">
+CL_String8 str = "hello text world";
+CL_StringRef8 substring = str.substr(6, 4);
+CL_Console::write_line(substring);
+</source>
+
+The returned substring is returned as a reference, not as a new string. This means that it will not have to copy the string, and thus won't risk needing to allocate additional memory to perform the operation. This also mean, however, that when str is destroyed, the string that substring points at will become invalid. To keep the substring around, the following syntax will copy the string:
+
+<source lang="cpp">
+CL_String8 str = "hello text world";
+CL_String8 substring = str.substr(6, 4);
+CL_Console::write_line(substring);
+</source>
+
+The effect of seperating string references from string containers is that an application can much better fine-tune how strings are allocated, when that special requirement is needed. The DOM classes in ClanLib is an example of this, where a XML file easilly contains over 100,000 text strings. When working with this high amount of strings, the memory allocation factor becomes very significant. However, in most normal cases you can stick to CL_String only.
+
+==Unicode Support==
+
+The string classes in ClanLib come in three different flavors: 8 bit, 16 bit and text:
+
+<source lang="cpp">
+CL_String8 str8 = "8 bit";
+CL_String16 str16 = L"16 bit";
+CL_String str = cl_text("text");
+</source>
+
+The 8 bit and 16 bit versions are pretty much self-explanatory. The text version differs based on whether UNICODE is defined or not. When UNICODE is defined CL_String maps to CL_String16, and otherwise it maps to CL_String8. This allows you, at compile time, to decide if your text strings should target 8 bit or 16 bit strings. The cl_text() macro also generates either 8 bit or 16 bit strings based on the UNICODE define. This system is similar to the Win32 API defines for CHAR, WCHAR, TCHAR and the TEXT() macro.
+
+==String Formatting==
+
+To help format strings, ClanLib provides the CL_StringFormat class. It takes a string, searches for a list of string insertion points; marked as %n, where n is an argument number. You then specify the strings to be inserted and the final string is generated:
+
+<source lang="cpp">
+CL_StringFormat format(cl_text("Hello %1, why did %2 reply %3?"));
+format.set_arg(1, cl_text("Buddy"));
+format.set_arg(2, "you");
+format.set_arg(3, 42);
+CL_String result = format.get_result();
+</source>
+
+This syntax can be shortened down by using the cl_format template function:
+
+<source lang="cpp">
+CL_String result = cl_format("Hello %1, why did %2 reply %3?", "Buddy", "you", 42);
+</source>
+
+==String Helpers==
+
+In addition to the above classes, the class CL_StringHelp includes a number of static helper functions that help you do certain common string operations. For example, to convert from the local 8 bit character set to UCS-2 and then from UCS-2 to Latin-9, do the following:
+
+<source lang="cpp">
+CL_String8 local8 = "blabla";
+CL_String16 ucs2 = CL_StringHelp::local8_to_ucs2(local8);
+CL_String8 latin9 = CL_StringHelp::ucs2_to_latin9(ucs2);
+</source>
+
+A few other simple examples:
+
+<source lang="cpp">
+CL_String str = cl_text("16");
+int value = CL_StringHelp::text_to_int(str);
+
+CL_String mixed = cl_text("MiXeD CaSe");
+CL_String upper = CL_StringHelp::text_to_upper(mixed);
+CL_String lower = CL_StringHelp::text_to_lower(mixed);
+</source>
+
+==Console Output and Logging==
+
+If you need to write to standard output, you can use CL_Console:
+
+<source lang="cpp">
+CL_Console::write_line("Hello %1 world!", "console");
+</source>
+The text services also offer a simple logging interface:
+<source lang="cpp">
+CL_FileLogger file_logger("logfile.txt");
+file_logger.enable();
+
+cl_log_event("system", "System log message");
+cl_log_event("info", "Info log message %1", 42);
+</source>
