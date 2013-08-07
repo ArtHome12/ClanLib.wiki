@@ -1,0 +1,102 @@
+=XML Services=
+
+XML interfaces in ClanLib:
+
+* Document Object Model (DOM)
+* XML Tokenizer
+* XML Writer
+
+==Document Object Model==
+
+ClanLib supports the W3C DOM API, so most people should feel right at home when dealing with XML. In general, to get documentation about the DOM API functions, see the DOM Level 2 Core Specification.
+
+Although there exists a ton of tutorials out on the web describing how to use the DOM API, it might be useful to get a quick glance at how it looks like in ClanLib.
+
+Consider the following XML file.
+
+<source lang="xml">
+<example:envelope xmlns:example="http://clanlib.org/example">
+	<example:body>
+		<example:message name="msg1">value1</example:message>
+		<example:message name="msg2">value2</example:message>
+	</example:body>
+</example:envelope>
+</source>
+
+To load this XML file and retrieve the names and values of the messages, the syntax would be as follows:
+
+<source lang="cpp">
+CL_String ns_example = "http://clanlib.org/example";
+
+CL_File file("example.xml");
+
+CL_DomDocument document(file);
+CL_DomElement root = document.get_document_element();
+CL_DomElement body = root.named_item_ns(ns_example, "body").to_element();
+CL_DomNode cur = body.get_first_child();
+while (!cur.is_null())
+{
+	if (cur.get_namespace_uri() == ns_example && cur.get_node_name() == "message")
+	{
+		CL_DomElement element = cur.to_element();
+		CL_String name = element.get_attribute_ns(ns_example, "name");
+		CL_String value = element.get_text();
+		CL_Console::write_line("Message %1: %2", name, value);
+	}
+	cur = cur.get_next_sibling();
+}
+</source>
+
+Totally unrelated to the example above, but here is an example how to create some DOM structure and save it:
+
+<source lang="cpp">
+	CL_DomDocument document;
+	CL_DomElement root = document.create_element("my-structure");
+	document.append_child(root);
+	root.set_child_string("name", name);
+	root.set_child_string("scale", CL_StringHelp::float_to_text(scale));
+	root.set_child_bool("enabled", force_two_sided);
+	CL_File file(filename, CL_File::create_always, CL_File::access_read_write);
+	document.save(file, false);
+</source>
+
+==XML Tokenizer and Writer==
+
+A XML file can also be read using the CL_XMLTokenizer class. It reads the nodes of a XML file as tokens and returns those to the application. I.e. to print all the names of all nodes in a XML file:
+
+<source lang="cpp">
+CL_File file("example.xml");
+CL_XMLTokenizer tokenizer(file);
+while (true)
+{
+	CL_XMLToken token = tokenizer.next();
+	if (token.type == CL_XMLToken::NULL_TOKEN)
+		break;
+	
+	if (token.type == CL_XMLToken::ELEMENT_TOKEN &&
+		token.variant != CL_XMLToken::END)
+	{
+		CL_Console::write_line("Element: %1", token.name);
+	}
+}
+</source>
+
+A XML file can also be written by feeding CL_XMLWriter with CL_XMLToken objects describing the XML file. For example, the following example strips all attributes:
+
+<source lang="cpp">
+CL_File file_input("example.xml");
+CL_File file_output("example-out.xml", CL_File::create_always, CL_File::access_write, CL_File::share_all, 0);
+CL_XMLTokenizer tokenizer(file_input);
+CL_XMLWriter writer(file_output);
+while (true)
+{
+	CL_XMLToken token = tokenizer.next();
+	if (token.type == CL_XMLToken::NULL_TOKEN)
+		break;
+	
+	if (token.type == CL_XMLToken::ELEMENT_TOKEN)
+		token.attributes.clear();
+		
+	writer.write(token);
+}
+</source>
