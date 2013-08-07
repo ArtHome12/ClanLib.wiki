@@ -1,0 +1,173 @@
+ClanLib provides useful memory allocation. It's make your program more powerful and flexible in design.
+I'm a user of ClanLib.I try some work in it. I hope this article can help you in somewhere.
+
+==Class Model==
+In ClanLib, the code below is the model of their class ,in mostly.
+<source lang="cpp">
+class CL_Something
+{
+public:
+    // interface function which can control the implement object in its own.
+   //bla bla bla
+private:
+   CL_SharePtr<CL_Something_Impl> impl;
+};
+</source>
+
+CL_Something is represented CL_Sprite, CL_SoundBuffer...etc.It contains interface function which control the impl(implement) object without any variable(most of time).
+CL_Something_Impl contains all the variable. Example:  CL_Sprite_Impl contains the picture resource, frame counter, delay timer...etc.
+
+<source lang="cpp">
+CL_Something  s = CL_Something();
+</source>
+So, we can explain why statement above can work.
+Firstly, CL_Something is created at right side, and object named s called *operator=* function to copy the impl inside the right-hand CL_Something to it's impl.
+
+You can do this test, and won't crash.
+<source lang="cpp">
+CL_ClanApplication clanapp(&Program::main);
+
+class A
+{
+public:
+	CL_Sprite get_sprite(CL_GraphicContext &gc)
+	{
+		CL_Sprite a(gc,"7565208.jpg");
+		return a;
+	}
+	CL_Sprite get_sprite2(CL_GraphicContext &gc)
+	{
+		CL_Sprite a(gc,"19381468.jpg");
+		return a;
+	}
+};
+
+int Program::main(const std::vector<CL_String> &args)
+{
+	CL_SetupCore setup_core;
+	CL_SetupDisplay setup_display;
+	CL_SetupSWRender setup_swrender;
+	CL_SetupGUI setup_gui;
+	CL_SetupSound setup_sound;
+	CL_SetupVorbis setup_vorbis;
+	CL_SetupMikMod setup_mikmod;
+	CL_SetupNetwork setup_network;
+	
+	CL_DisplayWindow window("Beta", 300, 500);
+
+	A a;
+	std::vector&lt;CL_Sprite&gt; sprite_pool;
+
+	while(1)
+	{
+		if( window.get_ic().get_keyboard().get_keycode(CL_KEY_A))
+		{
+			sprite_pool.push_back(a.get_sprite(window.get_gc()));
+		}
+		if( window.get_ic().get_keyboard().get_keycode(CL_KEY_S))
+		{
+			sprite_pool.push_back(a.get_sprite2(window.get_gc()));
+		}
+		for(int i=0; i&lt;sprite_pool.size(); i++ )
+		{
+			sprite_pool[i].draw(window.get_gc(),0,0);
+		}
+		window.flip();
+		CL_KeepAlive::process();
+	}
+	return 0;
+}
+</source>
+
+=== Clone ===
+But this desing pattern makes some problem. Like this:
+<source lang="cpp">
+CL_Something  root = CL_Something;
+CL_Something  copy1 = root;
+CL_Something  copy2 = root  ;
+
+// if it is a sound buffer object.
+root.stop();    //  root, copy1, copy2  stopped , too
+copy1.stop();    //  root, copy1, copy2  stopped , too
+copy2.stop();    //  root, copy1, copy2  stopped, too 
+</source>
+
+=== Resource Pool ===
+So, ClanLib provides a function called *clone* to allocate a new impl in new object.
+<source lang="cpp">
+CL_Something  root = CL_Something;
+CL_Something  copy1.clone(root);
+CL_Something  copy2.clone(root);
+
+// if it is a sound buffer object.
+root.stop();    //  root stopped  only
+copy1.stop();    //   copy1 stopped  only
+copy2.stop();    //  copy2  stopped  only
+</source>
+
+We can use this feature, sharePtr and clone, to make a simple resource pool for game.
+<source lang="cpp">
+class ResourcePool
+{
+public:
+    CL_Sprite res1;
+    CL_Sprtie res2;
+    ResourcePool( CL_GraphicContext &gc )
+    {
+       res1 = CL_Sprite(gc, "pic-1.jpg");
+       res2 = CL_Sprite(gc, "pic-2.jpg");
+    }
+};
+
+class Man1
+{
+public:
+   CL_Sprite pic;
+   Man( ResourcePool  &res_pool )
+   {
+      pic.clone( res_pool.res1 );
+   }
+};
+/////
+class Man2
+{
+public:
+   CL_Sprite pic;
+   Man( ResourcePool  &res_pool )
+   {
+      pic.clone( res_pool.res2 );
+   }
+};
+//////
+int Program::main(const std::vector<CL_String> &args)
+{
+	CL_SetupCore setup_core;
+	CL_SetupDisplay setup_display;
+	CL_SetupSWRender setup_swrender;
+	CL_SetupGUI setup_gui;
+	CL_SetupSound setup_sound;
+	CL_SetupVorbis setup_vorbis;
+	CL_SetupMikMod setup_mikmod;
+	CL_SetupNetwork setup_network;
+	
+	CL_DisplayWindow window("Beta", 300, 500);
+        CL_GraphicContext gc = window.get_gc();
+
+	ResourcePool  pool(gc);
+	Man1   m1a(pool);
+        Man1   m1b(pool);
+        Man2   m2(pool);
+        while(1)
+ 	{
+		m1a.pic.draw(gc,0,0);
+		m1b.pic.draw(gc,100,100);
+		m2.pic.draw(gc,100,200);
+		window.flip(0);
+		CL_KeepAlive::process();
+	}
+}
+</source>
+
+ResourcePool initial its CL_Sprite when it's instance.
+Man1 class and Man2 class copy the resource from ResourcePool without I/O delay time.
+Now you can design your game for more powerful.
