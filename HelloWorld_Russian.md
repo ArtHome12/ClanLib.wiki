@@ -69,7 +69,7 @@ HelloWorld::HelloWorld()
 3. Операционная система передаёт управление программе, вызывая функцию `main()` (или `WinMain()`), объявленную в ClanLib.
 3. Функция `main()` библиотеки ClanLib в цикле опрашивает события операционной системы, а также регулярно вызывает функцию `HelloWorld::update()`. Если эта функция вернёт ложь, программа завершится. Забегая вперёд - обычно программа завершается в ответ на какие-то действия пользователя и при этом может использоваться другой механизм.
 
-
+### Подготовительные действия
 ```c++
 	// Create a source for our resources
 	FileResourceDocument doc(FileSystem("../../ThemeAero"));
@@ -100,9 +100,7 @@ HelloWorld::HelloWorld()
 	// We have to store the return Slot because if it is destroyed the lambda function is disconnected from the signal.
 	Slot slot_close = root->sig_close().connect([&](CloseEvent &e) { RunLoop::exit(); });
 ```
-В этой строке создаётся обработчик события `Slot slot_close` путём связывания события закрытия главного окна `root->sig_close()` с функцией типа `CloseEvent`, код которой, для лаконичности, задан тут же и состоит из `{ RunLoop::exit(); }`. Как указано в комментарии, при срабатывании деструктора обработчика события он отсоединяется от источника события. Смысл вызова `RunLoop::exit()` в том, что в цикле, в котором в будущем крутиться программа, установить флаг для прерывания этого цикла.
-
-stop stop stop
+В этой строке создаётся обработчик события `Slot slot_close` путём связывания события закрытия главного окна `root->sig_close()` с функцией типа `CloseEvent`, код которой, для лаконичности, задан тут же и состоит из `{ RunLoop::exit(); }` - это так называемые лямбда-функции, недавно введённые в язык. Как указано в комментарии, при срабатывании деструктора обработчика события он отсоединяется от источника события. Смысл вызова `RunLoop::exit()` в том, что в цикле, в котором в будущем крутиться программа, установить флаг для прерывания этого цикла.
 
 Далее следует задание стилей для клиентской области, то есть области внутри рамки окна.
 ```c++
@@ -116,6 +114,7 @@ stop stop stop
 Третья строка задаёт способ автоматического расположения дочерних элементов. В данном случае её значение не используется, так как внутри неё будет только один элемент - subview, аналог панели (TPanel) в делфи.
 Полный список поддерживаемых ресурсов можно найти в библиотеке UI, в файлах каталога Style, включая подкаталог.
 
+### Панель
 Далее создаётся панель, предназначенная для размещения на ней других элементов.
 ```c++
 	auto body = std::make_shared<View>();
@@ -133,6 +132,7 @@ stop stop stop
 
 Для окон, размер которых может меняться, они незаменимы. Например в обозревателе сверху расположена панель инструментов, панель закладок. Они прилипают к верхней границе окна и сами решают, сколько кнопок отображать - их достаточно просто правильно расположить. Панели можно вкладывать друг в друга и создавать сложные интерфейсы, правильно изменяющиеся при изменении размеров окна и при этом не требуется никакого программирования.
 
+### Надпись
 Далее в программе создаётся надпись.
 ```c++
 	// Create a label with some text to have some content
@@ -148,13 +148,151 @@ stop stop stop
 		label->set_text(label->text() + " CLICK!");
 	});
 ```
-Обратите внимание, что надпись, как и все последущие элементы, размещается на панели, а не на самом окне. К надписи добавляется обработчик события нажатия ЛКМ, по которому исполняется инлайновая функция с кодом `label->set_text(label->text() + " CLICK!");`
-При щелчке на надписи к ней добавляется текст " CLICK!".
+Обратите внимание, что надпись, как и все последущие элементы, размещается на панели, а не на самом окне. К надписи добавляется обработчик события нажатия ЛКМ, по которому исполняется лямбда-функция с кодом `label->set_text(label->text() + " CLICK!");`
+При щелчке на надписи к ней добавляется текст " CLICK!". Если весь текст не помещается, то он обрезается и на конце ставится многоточие.
 
+### Область прокрутки
+Под надпись добавляется область прокрутки.
+```c++
+	auto scrollarea = std::make_shared<ScrollView>();
+	scrollarea->style()->set("margin: 5px 0; border: 1px solid black; padding: 5px 5px;");
+	scrollarea->content_view()->style()->set("flex-direction: column");
+	body->add_subview(scrollarea);
+```
+Не следует путать область прокрутки произвольной прямоугольной формы с полосами прокрутки, являющимися лишь её частями. Если закомментировать отсавшийся текст, на экране область прокрутки отобразится в виде рамки.
 
+### Поле ввода
+Далее создаётся поле ввода.
+```c++
+	// Create a text field for our span layout
+	std::shared_ptr<TextFieldView> edit = std::make_shared<TextFieldView>();
+	edit->style()->set("font: 11px/20px 'Segoe UI'");
+	edit->style()->set("margin: 5px");
+	edit->style()->set("background: #efefef");
+	edit->style()->set("border: 1px solid black");
+	edit->style()->set("border-radius: 3px");
+	edit->style()->set("padding: 2px 5px 2px 5px");
+	edit->style()->set("width: 128px");
+	edit->style()->set("box-shadow: 0 0 5px rgba(100,100,200,0.2)");
+	edit->set_text("amazing!");
+```
+Обратите внимание - поле ввода создано и инициализировано, но пока никуда не помещено и на экране не отображается.
 
+### Стили
+Затем создаётся три разных стиля.
+```c++
+	// Create some text styles for the text we will write
+	std::shared_ptr<Style> normal = std::make_shared<Style>();
+	std::shared_ptr<Style> bold = std::make_shared<Style>();
+	std::shared_ptr<Style> italic = std::make_shared<Style>();
+	normal->set("font: 13px/25px 'Segoe UI'");
+	bold->set("font: 13px/25px 'Segoe UI'; font-weight: bold");
+	italic->set("font: 13px/25px 'Segoe UI'; font-style: italic");
+```
+Созданные стили будут использованы позднее.
 
-stop stop stop
+### Панель текста (комплексная панель)
+Теперь создаётся панель текста с использованием ранее созданных стилей для форматирования текста.
+```c++
+	// Create a span layout views with some more complex inline formatting
+	std::shared_ptr<SpanLayoutView> p1 = std::make_shared<SpanLayoutView>();
+	p1->add_text("This is an example of why Sphair should never ever make fun of my ", normal);
+	p1->add_text("BEAUTIFUL", bold);
+	p1->add_text(" green 13.37deg gradients because he will never know what it is replaced with!", normal);
+	scrollarea->content_view()->add_subview(p1);
+```
+Отличие панели текста от надписи в том, что она умеет переносить текст по словам, увеличивая свой размер по вертикали. Панель текста вставляется в област прокрутки.
+
+Далее создаётся ещё одна панель текста, при этом демонстрируется её комплексные свойства.
+```c++
+	std::shared_ptr<SpanLayoutView> p2 = std::make_shared<SpanLayoutView>();
+	p2->style()->set("margin: 15px 0 5px 0");
+	p2->style()->set("padding: 7px");
+	p2->style()->set("border-top: 5px solid #CCE4FB");
+	p2->style()->set("border-bottom: 5px solid #CCE4FB");
+	p2->style()->set("background: #EDF6FF");
+	p2->add_text("If you also think Sphair made a ", normal);
+	p2->add_text("BIG MISTAKE", bold);
+	p2->add_text(" please consider typing ", normal);
+	p2->add_text("Yes, yes, yes, yes, yes, yes, yes yes, YES!", italic);
+	p2->add_text(" in the text field: ", normal);
+	p2->add_subview(edit);
+	p2->add_text(" You know you want to!", bold);
+	scrollarea->content_view()->add_subview(p2);
+```
+В отличие от первой панели текста в этой задано оформление и, самое главное, продемонстрирована вставка ранее созданного поля ввода прямо в текст. Панель текста ведёт себя аналогично более простым панелям.
+
+По задумке автора примера содаётся ещё одна надпись.
+```c++
+	std::shared_ptr<SpanLayoutView> p3 = std::make_shared<SpanLayoutView>();
+	p3->add_text("Since we both know you typed ", normal);
+	p3->add_text("Yes, yes, yes..", italic);
+	p3->add_text(" into the text field (who wouldn't!?), here's the amazing gradient:", normal);
+	scrollarea->content_view()->add_subview(p3);
+```
+
+### Градиентная заливка
+Создаётся панель для демонстрации богатства способов заливки.
+```c++
+	std::shared_ptr<View> gradient_box = std::make_shared<View>();
+	gradient_box->style()->set("margin: 15px auto; width: 120px; height: 75px;");
+	gradient_box->style()->set("border: 1px solid #777");
+	gradient_box->style()->set("background: linear-gradient(13.37deg, #f0f0f0, rgb(120,240,120) 50%, #f0f0f0)");
+	gradient_box->style()->set("box-shadow: 7px 7px 7px rgba(0,0,0,0.2)");
+	scrollarea->content_view()->add_subview(gradient_box);
+```
+
+### Полоса прокрутки
+Создаётся горизонтальная полоса прокрутки.
+```c++
+	auto scrollbar = Theme::create_scrollbar();
+	//scrollbar->set_disabled();
+	scrollbar->set_range(0.0, 1.0);
+	scrollbar->set_position(0.5);
+	scrollbar->set_page_step(0.1);
+	scrollbar->set_line_step(0.01);
+	scrollarea->content_view()->add_subview(scrollbar);
+```
+На момент написания данной статьи полоса прокрутки никак не взаимодействует с интерфейсом.
+
+### Кнопка
+Создаётся кнопка, которая занимает всю доступную по горизонтали область.
+```c++
+	auto button = Theme::create_button();
+	button->label()->set_text("This is a button");
+	scrollarea->content_view()->add_subview(button);
+```
+
+### Ползунок
+Демонстрируется ползунок.
+```c++
+	std::shared_ptr<clan::SliderView> slider = Theme::create_slider();
+	//slider->set_disabled();
+	slider->set_min_position(0);
+	slider->set_max_position(1000);
+	slider->set_tick_count(100);
+	slider->set_lock_to_ticks(false);
+	slider->set_page_step(100);
+	slider->set_position(slider->max_position()/2);
+	scrollarea->content_view()->add_subview(slider);
+```
+
+### Чекбокс и радиокнопки (переключатели)
+В заключение демонстрируется создание последних всем привычных элементов пользовательского интерфейса.
+```c++
+	auto checkbox = Theme::create_checkbox();
+	//checkbox->set_disabled();
+	scrollarea->content_view()->add_subview(checkbox);
+
+	for (int cnt = 0; cnt < 3; cnt++)
+	{
+		auto radio = Theme::create_radiobutton();
+		//radio->set_disabled(true);
+		scrollarea->content_view()->add_subview(radio);
+	}
+```
+
+### Последние штрихи
 После завершения создания окна необходимо убедиться, что оно будет видимо. Ну и запустить цикл ожидания действий пользователя и обработки событий операционной системы `RunLoop::run()`, который будет прерван при выполнении описанной ранее `RunLoop::exit()`.
 
 В этом примере приведён код, исключая элементы управления пользовательского интерфейса, который так или иначе будет в каждом приложении, написанном с использованием ClanLib. И это хорошая точка для написания вашего собственного приложения.
