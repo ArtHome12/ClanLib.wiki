@@ -5,3 +5,6 @@
 ## Примеры пользовательского интерфейса ClanLib\Examples\UI
 * [HelloWorld](HelloWorld_Russian)
 * [TextureView](TextureView_Russian)
+
+## Примеры управления отображением ClanLib\Examples\Display
+* [FullScreen](FullScreen_Russian)
