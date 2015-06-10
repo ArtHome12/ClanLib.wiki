@@ -12,7 +12,7 @@
 * [HelloWorld](HelloWorld_Russian)
 * [TextureView](TextureView_Russian)
 
-Далее описывается только новая техника, специфичная для текущего примера.
+Далее подробно описывается только новая техника, специфичная для текущего примера, но исходный код приведён полностью.
 
 ## fullscreen.h
 В заголовочном файле появляется функция `void create_window()` и два флага: `fullscreen_requested, is_fullscreen`
