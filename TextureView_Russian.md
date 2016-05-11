@@ -2,7 +2,7 @@
 
 Пример демонстрирует, в дополнение к [HelloWorld](HelloWorld_Russian), организацию правильной структуры программы.
 
-![TextureView_Example](http://i.imgur.com/7UlPfUu.png)
+![TextureView_Example](TextureView1.png)
 
 Структура примера аналогична [HelloWorld](HelloWorld_Russian), собственно код примера содержится в модуле gui.
 
