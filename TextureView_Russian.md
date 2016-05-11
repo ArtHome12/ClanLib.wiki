@@ -1,4 +1,4 @@
-**ClanLib\Examples\UI\TextureView\**
+﻿**ClanLib\Examples\UI\TextureView\**
 
 Пример демонстрирует, в дополнение к [HelloWorld](HelloWorld_Russian), организацию правильной структуры программы.
 
@@ -7,7 +7,7 @@
 Структура примера аналогична [HelloWorld](HelloWorld_Russian), собственно код примера содержится в модуле gui.
 
 # GUI.h
-В декларации класса появились объекты новых типов - `clan::Canvas`, `clan::Font`, `clan::GameTime`, `clan::SlotContainer`, `clan::Image`
+В декларации класса появились объекты новых типов - `clan::Canvas`, `clan::Font`, `clan::GameTime`, `clan::Image` и `clan::BlendState`.
 ```c++
 #pragma once
 
@@ -28,35 +28,45 @@ private:
 	clan::GameTime game_time;
 	bool quit = false;
 	clan::UIThread ui_thread;
-	std::shared_ptr<clan::TextureView> root;
+	std::shared_ptr<clan::TextureWindow> ui_window;
 	clan::SlotContainer sc;
 	clan::Image gui_image;
 	std::shared_ptr<clan::LabelView> label;
+	clan::BlendState premultiply_src_blend;
 
 };
 ```
 `clan::Canvas` - полотно, оно же канва, предназначено для рисования на нём. Если в [HelloWorld](HelloWorld_Russian) в окне размещались готовые объекты и библиотека сама заботилась об их отрисовке, то в данном примере демонстрируется более гибкий подход. Полотно можно рассматривать как лист бумаги, к которому будут последовательно применятся разные инструменты - карандаши и кисти.
 
 # GUI.cpp
-Часть кода конструктора, направленная на инициализацию программы, идентична [HelloWorld](HelloWorld_Russian) и, во-избежание загромождения текста, сконцентрируемся только на новой технике.
+Модуль начинается с традиционного объявления экземпляра класса и конструктора.
 ```c++
+clan::ApplicationInstance<GUI> clanapp;
+
+GUI::GUI()
+{
+	//clan::D3DTarget::set_current();
+	clan::OpenGLTarget::set_current();
+
+	// Set the window
+	clan::DisplayWindowDescription desc;
+	desc.set_title("ClanLib TextureWindow GUI Example");
+	desc.set_size(clan::Size(640, 640), true);
+	desc.set_allow_resize(true);
+
 	window = clan::DisplayWindow(desc);
 	canvas = clan::Canvas(window);
-
-	// Connect the Window close event
-	sc.connect(window.sig_window_close(), [&](){quit = true; });
-
-	// Connect a keyboard handler to on_key_up()
-	sc.connect(window.get_ic().get_keyboard().sig_key_up(), clan::bind_member(this, &GUI::on_input_up));
 ```
-В предыдущем примере было достаточно кода `root = std::make_shared<WindowView>(desc);`. Здесь используется более комплексный подход - сначала создаётся окно, затем создаётся полотно для этого окна.
-
-В предыдущем примере ссылка на обработчик события сохранялась в отдельной переменной `Slot slot_close = root->sig_close().connect([&](CloseEvent &e) { RunLoop::exit(); });` и это может быть неудобно, когда событий очень много. В данном примере для централизованного управления обработчиками используется специальный класс `clan::SlotContainer sc`.
-
-Уже известный нам обработчик события на завершение работы программы устанавливает флаг `quit = true;`, значение которого будет опрашиваться в цикле.
+Конструктор начинается с инициализации графического API. В данном примере отображается частота обновления окна как мера быстродействия (FPS) и можно поиграть с выбором API. На среднем компьютере под управлением MS Windows использование `clan::D3DTarget` даёт 2600 FPS, а `clan::OpenGLTarget` только 1300.
+В конструкторе после создания окна создаётся полотно для этого окна. Далее во избежание загромождения описания сосредоточимся только на новых элементах данного примера в отличие от HelloWorld.
 
 ## События от клавиатуры
-Последняя строка демонстрирует, как получить событие от клавиатуры. Сначала у окна получаем ссылку на контекст ввода, в котором перечислены все доступные устройства ввода, имеющиеся в распоряжении операционной системы - клавиатуры, мыши, сенсорные экраны, джойстики. Далее от контекста ввода получаем ссылку на клавиатуру по-умолчанию и для неё назначаем обработчик события на отпускание клавиши.
+Для получения событий от клавиатуры в конструкторе имеется следующая строка
+```c++
+	// Connect a keyboard handler to on_key_up()
+	sc.connect(window.get_keyboard().sig_key_up(), clan::bind_member(this, &GUI::on_input_up));
+```
+Сначала у окна получаем ссылку на клавиатуру по-умолчанию и для неё назначаем обработчик события на отпускание клавиши.
 
 События от клавиатуры операционная система формирует в следующем порядке. Когда пользователь нажимает на клавишу, программе, имеющей фокус ввода, посылается событие, что клавиша нажата. Затем, если пользователь продолжает держать клавишу нажатой, операционная система начинает повторять рассылку событий о нажатии клавиши. И лишь когда пользователь отпускает клавишу, создаётся событие о том, что клавиша отпущена. Таким образом, одному "отпусканию" клавиши может предшествовать много "нажатий" и какой событие использовать определяется логикой программы.
 
@@ -88,7 +98,7 @@ void GUI::on_input_up(const clan::InputEvent &key)
 
 Создаются объекты для отрисовки пользовательского интерфейса - того, что находится в квадрате в левом верхнем углу.
 ```c++
-	clan::Texture2D gui_texture = clan::Texture2D(canvas, 512, 512);
+	clan::Texture2D gui_texture = clan::Texture2D(canvas, (int)std::round(512 * canvas.get_pixel_ratio()), (int)std::round(512 * canvas.get_pixel_ratio()));
 	gui_texture.set_pixel_ratio(canvas.get_pixel_ratio());
 	gui_image = clan::Image(gui_texture, gui_texture.get_size());
 	clan::FrameBuffer gui_framebuffer = clan::FrameBuffer(canvas);
@@ -104,26 +114,15 @@ void GUI::on_input_up(const clan::InputEvent &key)
 
 Далее создаётся фреймбуфер (буфер кадра) и в качестве буфера цвета к нему подключается текстура. Введение в тему тут [Вики Framebuffer Object](https://ru.wikipedia.org/wiki/Framebuffer_Object)
 
-В последней строке на основе полотна окна и фреймбуфера с текстурой создаётся новое полотно, полотно пользовательского интерфейса. Напомним, что пользовательский интерфейс расположен на скриншоте в левом верхнем углу.
+В последней строке на основе полотна окна и фреймбуфера с текстурой создаётся новое полотно, которое можно назвать полотном пользовательского интерфейса - это то, что на скриншоте расположено в левом верхнем углу.
 
-Далее следует аналогичный примеру [HelloWorld](HelloWorld_Russian) код загрузки ресурсов темы и создания потока 
+Далее на основе полотна пользовательского интерфейса создаётся панель.
 ```c++
-	// Mark this thread as the UI thread
-	clan::FileResourceDocument doc(clan::FileSystem("../../ThemeAero"));
-	clan::ResourceManager resources = clan::FileResourceManager::create(doc);
-	ui_thread = clan::UIThread(resources);
-
-	root = std::make_shared<clan::TextureView>(gui_canvas);
-
-	root->set_event_window(window);
-	root->set_cursor_window(window);
-
-	root->set_rect(clan::Rect(0, 0, clan::Size(256, 256)));
+	ui_window = std::make_shared<clan::TextureWindow>(gui_canvas);
+	ui_window->set_window(window);
+	ui_window->set_viewport(gui_texture.get_size());
 ```
-В примере HelloWorld переменная `root` была определена так `root = std::make_shared<WindowView>(desc);`. В текущем примере она объявлена не как `WindowView`, а как `TextureView` и инициализирована полотном пользовательского интерфейса. Базовый класс у этих видов един `class WindowView : public View`, `class TextureView : public View`.
-
-Далее следуют два оператора, указывающие, что `root` будет обрабатывать сообщения операционной системы и задаются размеры.
-
+Панель помещается в главное окно, и указывается, что она должна отображать всю текстуру пользовательского интерфейса. 
 После идёт код создания элементов пользовательского интерфейса, аналогичный рассмотренному в примере [HelloWorld](HelloWorld_Russian), во-избежание загромождения текста он тут опущен. Из нового - инициализация впомогательного класса для отслеживания времени в программе.
 ```c++
 game_time.reset();
@@ -138,12 +137,14 @@ bool GUI::update()
 
 	canvas.clear(clan::Colorf(0.3f,0.7f,0.2f));
 
-	//root->set_needs_layout();
-	//root->set_needs_render();
-	root->update();
+	//ui_window->view_controller()->view->set_needs_layout();
+	//ui_window->set_always_render();
+	ui_window->update();
 	gui_canvas.flush();
 
+	canvas.set_blend_state(premultiply_src_blend);
 	gui_image.draw(canvas, 0, 0);
+	canvas.reset_blend_state();
 
 	std::string fps = clan::string_format("%1 fps", clan::StringHelp::float_to_text(game_time.get_updates_per_second(), 1));
 	font.draw_text(canvas, canvas.get_width() - 200, 30, fps);
@@ -153,7 +154,7 @@ bool GUI::update()
 	return !quit;
 }
 ```
-В ней обновляются счётчики, очищается полотно путём заливки зелёным цветом, обновляется визуальное состояние элементов пользовательского интерфейса и в левом верхнем углу отрисовывается картинка с текстурой.
+В ней обновляются счётчики времени, очищается полотно путём заливки зелёным цветом, обновляется визуальное состояние элементов пользовательского интерфейса и в левом верхнем углу отрисовывается картинка с текстурой.
 
 Далее на полотне окна выводится надпись с текущей скоростью обновления экрана.
 

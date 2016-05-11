@@ -1,8 +1,8 @@
-#FullScreen
+﻿#FullScreen
 **ClanLib\Examples\Display\FullScreen\**
 
 Пример демонстрирует переключение в полноэкранный и возврат в оконный режим, а также перемещение спрайтов по кругу.
-![Screenshot](http://i.imgur.com/ANUh7L0.png)
+![Screenshot](FullScreen1.png)
 
 Пример состоит из двух исполняемых модулей:
 * fullscreen.cpp
@@ -12,7 +12,7 @@
 * [HelloWorld](HelloWorld_Russian)
 * [TextureView](TextureView_Russian)
 
-Далее описывается только новая техника, специфичная для текущего примера.
+Далее подробно описывается только новая техника, специфичная для текущего примера, но исходный код приведён полностью.
 
 ## fullscreen.h
 В заголовочном файле появляется функция `void create_window()` и два флага: `fullscreen_requested, is_fullscreen`
@@ -26,7 +26,6 @@ public:
 private:
 	void on_input_down(const InputEvent &key);
 	void on_window_close();
-	void create_window();
 
 private:
 	DisplayWindow window;
@@ -48,15 +47,26 @@ private:
 Назначение остальных элементов должно быть понятно из ранее изученных примеров.
 
 ## fullscreen.cpp
-Конструктор довольно коротенький
+В конструкторе сделана условная инициализация графической платформы для того, чтобы быть уверенным, что под Windows мы используем D3D как более быстродействующую.
 ```c++
 FullScreen::FullScreen()
 {
-	// We support all display targets, in order listed here
-	clan::D3DTarget::enable();
-	clan::OpenGLTarget::enable();
+#if defined(WIN32) && !defined(__MINGW32__)
+	clan::D3DTarget::set_current();
+#else
+	clan::OpenGLTarget::set_current();
+#endif
 
-	create_window();
+	DisplayWindowDescription window_description;
+	window_description.set_title("ClanLib FullScreen Example");
+	window_description.set_size(Size(700, 600), true);
+	window_description.set_allow_resize(true);
+
+	window = DisplayWindow(window_description);
+
+	sc.connect(window.sig_window_close(), clan::bind_member(this, &FullScreen::on_window_close));
+	sc.connect(window.get_keyboard().sig_key_down(), clan::bind_member(this, &FullScreen::on_input_down));
+	canvas = Canvas(window);
 
 	spr_logo = Sprite(canvas, "../Basic2D/Resources/logo.png");
 	spr_background = Sprite(canvas, "../../Display/Path/Resources/lobby_background2.png");
@@ -65,13 +75,12 @@ FullScreen::FullScreen()
 	game_time.reset();
 }
 ```
-В нём, помимо инициализации графической платформы, вместо привычных операций по инициализации окна содержится вызов 'create_window()', а также создаются два спрайта, которые после будут двигаться по-кругу.
+В нём, помимо инициализации графической платформы, вместо привычных операций по инициализации окна создаются два спрайта, которые после будут двигаться по кругу и инициализируется переменная `GameTime game_time`, значение которой будет участвовать при определении положения спрайтов.
 
 Регулярно вызываемая функция.
 ```c++
 bool FullScreen::update()
 {
-
 	const float virtual_screen_width = 800.0f;
 	const float virtual_screen_height = 600.0f;
 	game_time.update();
@@ -80,20 +89,14 @@ bool FullScreen::update()
 	if (fullscreen_requested != is_fullscreen)
 	{
 		is_fullscreen = fullscreen_requested;
-		create_window();
-	}
-
-	if (window.get_gc() != canvas.get_gc()) 
-	{
-		canvas = Canvas(window); // Always get the graphic context, the window may have been recreated
+		window.toggle_fullscreen();
 	}
 ```
 Константы `virtual_screen_width` и `virtual_screen_height` задают размер окна, подразумеваемого нашей программой (виртуальный экран), то есть под который определён исходный размер текста и спрайтов.
-Каждый раз проверяем, не изменилось ли состояние "полноэкранный/оконный режим" и, при необходимости, пересоздаём окно.
+Каждый раз проверяем, не изменилось ли состояние "полноэкранный/оконный режим" и, при необходимости, переключаем состояние окна.
 
 Остаток функции содержит код для отрисовки содержимого окна.
 ```c++
-
 	canvas.clear(Colorf(0.0f,0.0f,0.2f));
 
 	int font_size = 28;
@@ -157,33 +160,6 @@ void FullScreen::on_window_close()
 }
 ```
 
-И в заключение функция со знакомыми по предыдущим примерам операциями инициализации окна, но сейчас с учётом флага полноэкранности режима.
-```c++
-void FullScreen::create_window()
-{
-	DisplayWindowDescription window_description;
-	window_description.set_title("ClanLib FullScreen Example");
-	window_description.set_size(Size(700, 600), true);
-
-	if (is_fullscreen)
-	{
-		window_description.set_fullscreen(true);
-		window_description.show_caption(false);
-	}
-	else
-	{
-		window_description.set_allow_resize(true);
-	}
-
-	window = DisplayWindow(window_description);
-
-	sc.connect(window.sig_window_close(), clan::bind_member(this, &FullScreen::on_window_close));
-	sc.connect(window.get_ic().get_keyboard().sig_key_down(), clan::bind_member(this, &FullScreen::on_input_down));
-	canvas = Canvas(window);
-}
-```
-В этой функции задаём атрибут для полноэкранного режима или для оконного с изменяемым размером. При полноэкранном режиме прячем заголовок.
-
-Текущий пример демонстрирует механизм переключения из оконного в полноэкранный режим и обратно.
+Текущий пример демонстрирует механизм переключения из оконного в полноэкранный режим и обратно - собственно весь секрет заключается в вызове `toggle_fullscreen();`. В прежней версии библиотеки для этого приходилось делать в ручном режиме.
 
 **Успехов!**
