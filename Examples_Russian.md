@@ -7,6 +7,7 @@
 * [TextureView](TextureView_Russian) - правильная структура программы
 
 ## Управление экраном ClanLib\Examples\Display
+* [Basic2D](Basic2D_Russian) - выводит логотип ClanLib, демонстрирует перемещающуюся область отсечения и полупрозрачные прямоугольники
 * [FullScreen](FullScreen_Russian) - полноэкранный/оконный режимы, перемещение спрайта по кругу
 * [Thread](Thread_Russian) - работа с потоками, фракталы
 
